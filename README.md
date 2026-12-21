@@ -10,7 +10,10 @@ changes (channel state information, CSI). A Raspberry Pi 5 classifies every 1 s 
 or falling, confirms a fall with the second board, and pushes the alert, with a Korean summary written by an on-device
 language model, to the nurses' dashboard.
 
-Built by team Aitkoo (아잇쿠) at **2026 AI HACK CAMP**, May 2026 — **최우수상 (Excellence Award)**.
+Built by team CSI at **AI Hack Camp 2026** (인공지능 해크 캠프 2026, organized by the National Science Museum of Korea,
+theme "AI solutions that change people's lives"): 410 teams applied in four categories, 12 reached the finals on
+16–17 May 2026 in Daejeon, and Aitkoo received the **Excellence Award (최우수상)**, the award after the grand prize
+([news](https://view.asiae.co.kr/article/2026051909391598696)).
 
 | Live dashboard | Fall alert |
 |---|---|
@@ -115,7 +118,7 @@ docs/            architecture, development log, screenshots
 
 ## Team
 
-Team Aitkoo (아잇쿠): Taeyoun Kim, Ingeun Yoo, Jaewon Seo and Junyoung Park. Hardware, model, backend, dashboard and on-site deployment were built by the team together.
+Team CSI: Taeyoun Kim, Ingeun Yoo, Jaewon Seo and Junyoung Park. Hardware, model, backend, dashboard and on-site deployment were built by the team together.
 
 ## License
 
@@ -127,7 +130,8 @@ Contact: Taeyoun Kim, composedly13@hs.ac.kr.
 카메라 없이 와이파이 신호(CSI)로 병상의 낙상을 감지해 간호사 대시보드로 알리는 서비스입니다. 침대 옆 ESP32-S3
 보드 2대가 신호 변화를 보내면, 라즈베리파이 5가 1초 구간마다 정지, 움직임, 낙상을 분류합니다. 두 번째 보드로 낙상을
 교차 확인하고, 위험도가 80.1을 넘으면 경고창과 함께 온디바이스 언어 모델(EXAONE 3.5 2.4B)이 쓴 상황 요약을
-띄웁니다. 2026 AI HACK CAMP(2026년 5월)에서 팀 아잇쿠(김태연, 유인근, 서재원, 박준영)가 만들었고 최우수상을 받았습니다.
+띄웁니다. 국립중앙과학관이 주최한 '인공지능 해크 캠프 2026'(AI Hack Camp 2026, 410팀 신청, 본선 12팀, 2026년 5월 16~17일
+대전)에서 CSI팀(김태연, 유인근, 서재원, 박준영)이 만들었고 최우수상을 받았습니다.
 
 - 실행: `docker compose up -d --build` 후 http://localhost:5173. 장비가 없으면 `python tools/replay_csi.py --node002 copy`로 현장 녹화를 재생합니다.
 - 모델 성능: 학습에 쓰지 않은 녹화로 다시 평가하면 1초 구간 정확도 87.0%, 녹화 단위 90.7%(97건 중 88건)입니다.
