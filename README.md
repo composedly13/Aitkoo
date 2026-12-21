@@ -24,19 +24,9 @@ Screens of this repository running on one machine, fed with recorded CSI by `too
 
 ## How it works
 
-```mermaid
-flowchart LR
-    A["ESP32-S3 NODE001<br/>main sensor"] -- "280-byte packet<br/>20 per second" --> B["FastAPI<br/>POST /csi/raw"]
-    A2["ESP32-S3 NODE002<br/>fall check"] --> B
-    B --> R[("Redis<br/>csi_log_stream")]
-    R --> W["AI worker on Raspberry Pi 5<br/>CNN+LSTM, TFLite INT8"]
-    W -- "risk ≥ 80.1" --> L["EXAONE 3.5 2.4B<br/>llama.cpp summary"]
-    W --> S[("Redis<br/>csi_analysis_stream")]
-    L --> S
-    S --> B2["FastAPI WebSocket<br/>/ws/csi, /ws/alert"]
-    B2 --> D["React dashboard"]
-    B2 --> P[("PostgreSQL<br/>encrypted risk history")]
-```
+![Aitkoo service architecture](docs/images/service-architecture.png)
+
+![Aitkoo activity model](docs/images/model-architecture.png)
 
 - **Sensing:** each board pings the access point every 50 ms and sends the amplitude of 64 subcarriers per reply.
 - **Activity model:** 1 s windows (20 frames) of amplitude and frame-to-frame change → CNN+LSTM, 159 KB INT8,
