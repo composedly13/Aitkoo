@@ -1,3 +1,5 @@
+<img src="docs/images/logo.png" width="96" alt="Aitkoo logo">
+
 # Aitkoo
 
 [![tests](https://github.com/composedly13/Aitkoo/actions/workflows/tests.yml/badge.svg)](https://github.com/composedly13/Aitkoo/actions/workflows/tests.yml)
