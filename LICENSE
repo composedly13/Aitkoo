@@ -1,0 +1,38 @@
+# Aitkoo Restricted Use License
+
+Copyright (c) 2026 Taeyoun Kim, Ingeun Yoo, Jaewon Seo and Junyoung Park.
+All rights reserved.
+
+Taeyoun Kim acts as the representative of the rights holders (the members of team Aitkoo) for this repository.
+Requests for permission are handled by the representative on behalf of all rights holders.
+
+The source code, firmware, trained model, recorded data, documentation and images in this repository are **not**
+released under an open-source license. No right to use, copy, modify, compile, run or distribute any part of them is
+granted except by prior written permission of the rights holders, given through the representative.
+
+## How to obtain permission
+
+Write to the representative, **composedly13@hs.ac.kr**, with your name, affiliation and intended use.
+
+## Terms of use for permitted users
+
+1. **Purpose.** Use the repository only for the purpose stated in your request. Commercial use requires a separate written agreement.
+2. **No redistribution.** Do not share, publish, upload or sublicense the code, model or data or any substantial part of
+   them, in source or compiled form. Colleagues must request permission themselves.
+3. **Credit.** Name team Aitkoo and this repository in any work that uses it (see `CITATION.cff`).
+4. **Revocation.** Permission may be withdrawn at any time. On withdrawal, or when your stated purpose ends, delete all copies.
+5. **No warranty and not a medical device.** The service is a hackathon prototype provided "as is", without warranty of any
+   kind, and must not be used for patient care. The rights holders are not liable for any damage arising from its use.
+
+## Third-party components
+
+Software installed by the build (Python and npm packages, Docker images, PlatformIO platform) and the EXAONE 3.5 2.4B
+summary model, which is downloaded separately and not included, remain under their own licenses.
+
+## 한국어 요약
+
+이 저장소의 코드, 펌웨어, 학습된 모델, 녹화 데이터, 문서, 이미지는 공개 라이선스로 배포하지 않습니다. 권리자는 팀 아잇쿠 구성원
+김태연, 유인근, 서재원, 박준영(공동)이며, 권리자의 사전 서면 허가 없이는 사용, 복제, 수정, 컴파일, 실행, 배포할 수 없습니다. 사용 허가 요청은
+대표 김태연(composedly13@hs.ac.kr)이 접수하고 권리자를 대신해 처리합니다. 재배포 금지, 출처 표기 의무, 허가 철회 시 삭제 의무가
+적용되며, 영리 목적 사용은 별도 계약이 필요합니다. 해커톤 시제품이므로 실제 환자 관리에 쓸 수 없습니다. 별도로 내려받는 EXAONE
+모델과 설치되는 외부 패키지는 각자의 라이선스를 따릅니다.

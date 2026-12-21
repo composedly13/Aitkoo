@@ -1,0 +1,119 @@
+# Whole service on one machine: PostgreSQL, Redis, FastAPI backend, AI worker and the React dashboard.
+#   cp .env.example .env   (then set FERNET_KEY)
+#   docker compose up -d --build                      -> dashboard http://localhost:5173
+#   docker compose --profile monitoring up -d         -> also Prometheus :9090 and Grafana :3000
+services:
+  db:
+    image: postgres:16
+    container_name: csi-postgres-server
+    restart: always
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-csi}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-csi_password}
+      POSTGRES_DB: csi_db
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-csi} -d csi_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: csi-redis-server
+    restart: always
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: csi-fastapi
+    container_name: csi-fastapi-server
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-csi}:${POSTGRES_PASSWORD:-csi_password}@db:5432/csi_db
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      FERNET_KEY: ${FERNET_KEY:?set FERNET_KEY in .env (see .env.example)}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  ai:
+    build:
+      context: ./ai
+    image: csi-ai-worker
+    container_name: csi-ai-worker
+    restart: always
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+    volumes:
+      - ./ai/models:/app/models
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+    image: csi-react
+    container_name: csi-react-server
+    restart: always
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_BACKEND_URL: http://app:8000
+    depends_on:
+      - app
+
+  prometheus:
+    profiles: ["monitoring"]
+    image: prom/prometheus:v3.8.0
+    container_name: csi-prometheus
+    restart: always
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+    depends_on:
+      - app
+
+  grafana:
+    profiles: ["monitoring"]
+    image: grafana/grafana:12.3.0
+    container_name: csi-grafana
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+    volumes:
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+
+volumes:
+  db_data:
+  prometheus_data:
+  grafana_data:

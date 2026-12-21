@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+title: "Aitkoo: camera-free fall alerts for hospital beds with Wi-Fi CSI"
+message: "If you use this repository with permission, please cite it as below."
+type: software
+authors:
+  - family-names: Kim
+    given-names: Taeyoun
+    affiliation: "Hanshin University"
+    email: composedly13@hs.ac.kr
+  - family-names: Yoo
+    given-names: Ingeun
+  - family-names: Seo
+    given-names: Jaewon
+  - family-names: Park
+    given-names: Junyoung
+version: "1.0.0"
+date-released: "2026-12-21"
+repository-code: "https://github.com/composedly13/Aitkoo"
+keywords:
+  - fall detection
+  - Wi-Fi channel state information
+  - ESP32
+  - Raspberry Pi
+  - patient monitoring

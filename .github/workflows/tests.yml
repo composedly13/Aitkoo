@@ -1,0 +1,54 @@
+# Checks that need no hardware: backend tests, packet format, AI pipeline on recorded CSI,
+# dashboard build and firmware build.
+name: tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -r backend/requirements.txt pytest fakeredis ai-edge-litert
+      - name: Backend tests
+        run: python -m pytest -q backend/tests
+      - name: Packet format and AI pipeline on recorded CSI
+        run: python -m pytest -q tests
+
+  dashboard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: npm run build
+
+  firmware:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install PlatformIO
+        run: pip install platformio
+      - name: Build
+        run: |
+          cp firmware/include/config.example.h firmware/include/config.h
+          pio run -d firmware
