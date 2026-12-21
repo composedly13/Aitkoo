@@ -1,4 +1,4 @@
-# <img src="docs/images/logo.png" width="60" align="absmiddle" alt="Aitkoo logo"> Aitkoo
+# <img src="docs/images/logo.png" width="60" align="absmiddle" alt="Aitkoo logo"> Aitkoo <img src="docs/images/badge-top.png" width="60" height="60" align="right" alt="Top Excellence Award" title="Top Excellence Award">
 
 [![tests](https://github.com/composedly13/Aitkoo/actions/workflows/tests.yml/badge.svg)](https://github.com/composedly13/Aitkoo/actions/workflows/tests.yml)
 ![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12-3776AB)
@@ -11,7 +11,7 @@ the backend, the AI worker, the nurses' dashboard, the 97 recordings made on sit
 model, built at:
 
 > AI Hack Camp 2026 (인공지능 해크 캠프 2026, National Science Museum of Korea, finals 16–17 May 2026 in Daejeon),
-> Digital Health category, <img src="docs/images/badge-top.png" width="20" height="20" align="absmiddle" alt="top badge"> **Top Excellence Award (최우수상)**, team CSI: Taeyoun Kim, Ingeun Yoo, Jaewon Seo and Junyoung Park
+> Digital Health category, **Top Excellence Award (최우수상)**, team CSI: Taeyoun Kim, Ingeun Yoo, Jaewon Seo and Junyoung Park
 > ([news](https://view.asiae.co.kr/article/2026051909391598696)).
 
 Data: 97 recordings made on site, in [ai/data/raw](ai/data/raw) (NORMAL 16, MOVE 32, FALL 49).
