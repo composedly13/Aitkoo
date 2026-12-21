@@ -3,35 +3,37 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from archlib import Fig, C
 
-f = Fig(190, 74, scale=0.085)
+f = Fig(116, 74, scale=0.1)
 f.title("Aitkoo service", "From a Wi-Fi packet to a bedside alert", y=70)
-Y, H = 33, 20
-RD = dict(fc=C["store"])
-SV = dict(fc=C["svc"])
+W = 23
 
-b1 = f.box(12, Y + 7, 18, 10, "NODE001", fc=C["input"], weight="bold", sub="main sensor", size=10)
-b2 = f.box(12, Y - 7, 18, 10, "NODE002", fc=C["input"], weight="bold", sub="fall check", size=10)
-ing = f.box(38, Y, 20, H, "FastAPI ingest", **SV, weight="bold", sub="POST /csi/raw\n280-byte packets\n20 per second", size=10.5)
-f.poly([(21, Y + 7), (25, Y + 7), (25, Y + 2), (28, Y + 2)])
-f.poly([(21, Y - 7), (25, Y - 7), (25, Y - 2), (28, Y - 2)])
-r1 = f.box(62, Y, 18, H, "Redis", **RD, weight="bold", sub="csi_log_stream", size=10.5)
-wk = f.box(88, Y, 22, H, "AI worker", fc=C["conv"], weight="bold",
-           sub="Raspberry Pi 5\nCNN + LSTM INT8\nfall check, risk", size=10.5)
-r2 = f.box(114, Y, 18, H, "Redis", **RD, weight="bold", sub="csi_analysis_stream", size=10.5)
-ws = f.box(140, Y, 20, H, "FastAPI", **SV, weight="bold", sub="WebSocket\n/ws/csi, /ws/alert", size=10.5)
-da = f.box(171, Y + 7, 26, 10, "React dashboard", fc=C["ui"], weight="bold", sub="beds, pop-up alerts", size=10)
-pg = f.box(171, Y - 9, 26, 10, "PostgreSQL", fc=C["store"], weight="bold", sub="encrypted risk history", size=10)
-f.right(ing, r1); f.right(r1, wk); f.right(wk, r2); f.right(r2, ws)
-f.poly([(150, Y + 4), (154, Y + 4), (154, Y + 7), (158, Y + 7)])
-f.poly([(150, Y - 4), (154, Y - 4), (154, Y - 9), (158, Y - 9)])
-llm = f.box(101, Y + 22, 30, 9, "EXAONE 3.5 2.4B", fc=C["dense"], weight="bold",
-            sub="llama.cpp summary in Korean", size=10)
-f.poly([(88, Y + H / 2), (88, Y + 22), (86, Y + 22)], arrow=False)
-f.arrow(88, Y + H / 2, 88, Y + 17.5)
-f.arrow(114, Y + 17.5, 114, Y + H / 2)
+f.panel(2, 6, 28, 58, "1  Sense")
+n1 = f.box(15, 40, W, 9, "NODE001", fc=C["input"], sub="main sensor, 20/s", size=11.5, subsize=9.4)
+n2 = f.box(15, 20, W, 9, "NODE002", fc=C["input"], sub="fall check, 20/s", size=11.5, subsize=9.4)
 
-f.vnote(62, Y - H / 2 - 6, "Streams decouple ingest\nfrom the model", to=(62, Y - H / 2), va="top")
-f.vnote(88, Y - H / 2 - 6, "1 s windows; FALL kept only\nif NODE002 also moved", to=(88, Y - H / 2), va="top")
-f.vnote(140, Y - H / 2 - 6, "On each alert: last 600 risk\nscores compressed (Gorilla)\nand encrypted (Fernet)", to=(140, Y - H / 2), va="top")
-f.note(118, Y + 22, "only when risk ≥ 80.1,\nat most once per bed\nevery 2 minutes", size=8.4)
+f.panel(30, 6, 58, 58, "2  Ingest")
+b = f.stack(44, 14, W + 2, [("FastAPI", "POST /csi/raw", "svc"), ("Redis", "csi_log_stream", "store")], gap=10)
+
+f.panel(60, 6, 86, 58, "3  Analyse")
+wk = f.box(73, 14, W, 9, "AI worker", fc=C["conv"], sub="Raspberry Pi 5, INT8", size=11.5, subsize=9.2)
+rd = f.box(73, 44, W, 9, "Redis", fc=C["store"], sub="csi_analysis_stream", size=11.5, subsize=9.2)
+ex = f.box(78.5, 29, 13, 9, "EXAONE", fc=C["dense"], sub="risk ≥ 80.1", size=11, subsize=9)
+f.arrow(66, wk[1] + wk[3] / 2, 66, rd[1] - rd[3] / 2)
+f.arrow(78.5, wk[1] + wk[3] / 2, 78.5, ex[1] - ex[3] / 2, ls=(0, (4, 3)))
+f.arrow(78.5, ex[1] + ex[3] / 2, 78.5, rd[1] - rd[3] / 2, ls=(0, (4, 3)))
+c = [wk, ex, rd]
+
+f.panel(88, 6, 114, 58, "4  Show")
+ws = f.box(101, 42, W, 8, "FastAPI WebSocket", fc=C["svc"], sub="/ws/csi, /ws/alert", size=10.8, subsize=9.2)
+da = f.box(101, 26, W, 8, "Dashboard", fc=C["ui"], sub="beds, pop-up alerts", size=11.5, subsize=9.2)
+pg = f.box(101, 13, W, 7, "PostgreSQL", fc=C["store"], sub="encrypted history", size=11, subsize=9.2)
+f.down(ws, da)
+f.poly([(ws[0] + W / 2, ws[1]), (112, ws[1]), (112, pg[1]), (ws[0] + W / 2, pg[1])])
+
+f.poly([(n1[0] + W / 2, n1[1]), (29, n1[1]), (29, b[0][1] + 1.5), (b[0][0] - (W + 2) / 2, b[0][1] + 1.5)])
+f.poly([(n2[0] + W / 2, n2[1]), (29.8, n2[1]), (29.8, b[0][1] - 1.5), (b[0][0] - (W + 2) / 2, b[0][1] - 1.5)])
+f.poly([(b[1][0] + (W + 2) / 2, b[1][1]), (59, b[1][1]), (59, wk[1]), (wk[0] - W / 2, wk[1])])
+f.poly([(rd[0] + W / 2, rd[1]), (87, rd[1]), (87, ws[1]), (ws[0] - W / 2, ws[1])])
+
+f.note(31, 2.6, "Dashed: summaries only for alerts. On each alert the last 600 risk scores are compressed and encrypted", size=9.8, color="#333333")
 f.save(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "images", "service-architecture.png"))

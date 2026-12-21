@@ -160,3 +160,31 @@ Fig.bar = bar
 Fig.right = right
 Fig.down = down
 Fig.vnote = vnote
+
+
+def panel(self, x0, y0, x1, y1, title, sub=None):
+    """Stage panel: grey rounded box with a bold title strip at the top."""
+    self.container(x0, y0, x1, y1)
+    self.ax.text(x0 + 1.6, y1 - 2.6, title, ha="left", va="center", fontsize=12.5, fontweight="bold",
+                 color=INK, family=FONT, zorder=2)
+    if sub:
+        self.ax.text(x1 - 1.6, y1 - 2.6, sub, ha="right", va="center", fontsize=11, fontweight="bold",
+                     color=INK, family=FONT, zorder=2)
+
+
+def stack(self, cx, y0, w, items, h=5.2, gap=2.6, size=11.5, subsize=9.6):
+    """Bottom-to-top stack of boxes joined by arrows. items: (title, sub, colour). Returns the boxes."""
+    out, prev = [], None
+    for i, (t, s_, c) in enumerate(items):
+        hh = h + (2.0 if s_ else 0)
+        y = y0 + hh / 2 if prev is None else prev[1] + prev[3] / 2 + gap + hh / 2
+        b = self.box(cx, y, w, hh, t, fc=C[c], sub=s_, size=size, subsize=subsize, weight="bold" if c in ("input", "out", "gate") else "normal")
+        if prev is not None:
+            self.up(prev, b)
+        out.append(b)
+        prev = b
+    return out
+
+
+Fig.panel = panel
+Fig.stack = stack

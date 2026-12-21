@@ -3,45 +3,44 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from archlib import Fig, C
 
-f = Fig(214, 66, scale=0.085)
-f.title("Aitkoo activity model", "Camera-free fall alerts for hospital beds from Wi-Fi CSI", y=62)
-Y, H = 28, 22
+f = Fig(112, 112, scale=0.1)
+f.title("Aitkoo activity model", "Camera-free fall alerts for hospital beds from Wi-Fi CSI", y=108)
 
-inp = f.box(11, Y, 18, H, "Wi-Fi CSI\nNODE001", fc=C["input"], weight="bold", sub="ESP32-S3 at the bed\n64 subcarriers\n20 frames/s", size=10.5)
-win = f.box(33, Y, 18, H, "1 s window", fc=C["prep"], weight="bold",
-            sub="20 frames\namplitude ÷ 20\nframe change ÷ 5\n→ 20 × 64 × 2", size=10.5)
-f.right(inp, win)
+f.panel(2, 8, 36, 52, "1  Input")
+s1 = f.stack(19, 11, 28, [
+    ("Wi-Fi CSI, NODE001", "64 subcarriers, 20 frames/s", "input"),
+    ("1 s window", "20 frames", "prep"),
+    ("Two channels", "amplitude ÷ 20, change ÷ 5", "prep"),
+], gap=4.4)
 
-x0 = 46
-f.container(x0, Y - H / 2 - 4, x0 + 90, Y + H / 2 + 6, label="CNN + LSTM, TFLite INT8")
-layers = [("Conv 3×3, 2 → 16", "BN, ReLU", "conv"), ("Max pool 1 × 2", "Dropout 0.2", "light"),
-          ("Conv 3×3, 16 → 32", "BN, ReLU", "conv"), ("Max pool 1 × 2", "Dropout 0.2", "light"),
-          ("Reshape", "20 steps × 512", "light"), ("LSTM, 32 units", "1 s → one vector", "seq"),
-          ("Dropout 0.5", None, "light"), ("Dense 16", "ReLU", "dense"), ("Dense 3", "softmax", "out")]
-prev = win
-for i, (t, s, hi) in enumerate(layers):
-    b = f.bar(x0 + 6.5 + i * 9.6, Y, 6.8, H, t, sub=s, fc=C[hi])
-    f.right(prev, b)
-    prev = b
+f.panel(40, 8, 74, 100, "2  CNN + LSTM", "INT8")
+s2 = f.stack(57, 11, 28, [
+    ("Conv 3×3, 2 → 16", "BatchNorm, ReLU", "conv"),
+    ("Max pool 1 × 2", "Dropout 0.2", "light"),
+    ("Conv 3×3, 16 → 32", "BatchNorm, ReLU", "conv"),
+    ("Max pool 1 × 2", "Dropout 0.2", "light"),
+    ("Reshape", "20 steps × 512", "light"),
+    ("LSTM, 32 units", None, "seq"),
+    ("Dropout 0.5", None, "light"),
+    ("Dense 16, ReLU", None, "dense"),
+    ("Dense 3, softmax", "NORMAL / MOVE / FALL", "out"),
+], gap=2.4)
 
-chk = f.box(149, Y, 20, H, "Two-sensor\nfall check", fc=C["gate"], weight="bold",
-            sub="FALL kept only\nif NODE002\nalso moved,\nelse MOVE", size=10.5)
-risk = f.box(172, Y, 18, H, "Risk score", fc=C["prep"], weight="bold", sub="base 20/65/85\n× confidence\n+ energy bonus", size=10.5)
-alert = f.box(197, Y, 22, H, "Alert ≥ 80.1", fc=C["out"], weight="bold",
-              sub="dashboard pop-up\nEXAONE 3.5 2.4B\nsummary", size=10.5)
-f.right(prev, chk); f.right(chk, risk); f.right(risk, alert)
+f.panel(78, 8, 110, 62, "3  Decision")
+s3 = f.stack(94, 20, 26, [
+    ("Two-sensor check", "FALL kept only if NODE002 moved", "gate"),
+    ("Risk score 0–100", "base × confidence + energy", "prep"),
+    ("Alert ≥ 80.1", "pop-up + EXAONE summary", "out"),
+], gap=4.4, subsize=9.2)
+n2 = f.box(94, 13, 20, 5, "NODE002", fc=C["input"], weight="bold", size=11)
+f.up(n2, s3[0])
 
-# NODE002 path along the bottom
-yb = Y - H / 2 - 7
-n2 = f.box(11, yb, 18, 6, "NODE002", fc=C["input"], weight="bold", size=10)
-f.poly([(20, yb), (149, yb), (149, Y - H / 2)], color="#1a1a1a", ls=(0, (4, 3)))
-f.text(84, yb - 1.9, "energy of the second board over the last 5 s", size=8.8, color="#1a1a1a")
+top1, bot2 = s1[-1], s2[0]
+f.poly([(top1[0] + top1[2] / 2, top1[1]), (38, top1[1]), (38, bot2[1]), (bot2[0] - bot2[2] / 2, bot2[1])])
+top2, bot3 = s2[-1], s3[0]
+f.poly([(top2[0] + top2[2] / 2, top2[1]), (76, top2[1]), (76, bot3[1]), (bot3[0] - bot3[2] / 2, bot3[1])])
 
-top = Y + H / 2 + 9
-f.vnote(11, top, "FastAPI → Redis stream\n→ AI worker on a\nRaspberry Pi 5", to=(11, Y + H / 2))
-f.vnote(33, top, "How strong the signal is\nand how fast it changes", to=(33, Y + H / 2))
-f.vnote(91, top + 0.5, "≈ 75k parameters, 159 KB after INT8 quantization; three classes NORMAL / MOVE / FALL\nheld-out recordings (5-fold): 87.0 % of 1 s windows, 90.7 % of recordings correct",
-        to=(91, Y + H / 2 + 6))
-f.vnote(149, top, "NODE002 energy std > 0.03;\nlying down on a sofa\nstays MOVE", to=(149, Y + H / 2))
-f.vnote(184.5, top, "Anomaly above 43; summary at\nmost once per bed every 2 min;\nhistory stored encrypted", to=(197, Y + H / 2))
+f.note(4, 66, "Input tensor 20 × 64 × 2:\nhow strong the signal is\nand how fast it changes", size=10.5, color="#333333")
+f.note(4, 80, "≈ 75k parameters, 159 KB INT8\nHeld-out recordings: 87.0 %\nof windows, 90.7 % of recordings", size=10.5, color="#333333")
+f.note(79, 76, "Energy std of NODE002 over\nthe last 5 s > 0.03; lying down\non a sofa stays MOVE", size=10.5, color="#333333")
 f.save(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "images", "model-architecture.png"))
