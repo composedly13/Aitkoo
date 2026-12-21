@@ -1,51 +1,52 @@
-# Aitkoo (아잇쿠)
+# Aitkoo
 
 [![tests](https://github.com/composedly13/Aitkoo/actions/workflows/tests.yml/badge.svg)](https://github.com/composedly13/Aitkoo/actions/workflows/tests.yml)
 ![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12-3776AB)
-![Platform](https://img.shields.io/badge/edge-Raspberry%20Pi%205%20%2B%20ESP32--S3-C51A4A)
+![Data](https://img.shields.io/badge/data-97%20recordings%20in%20repo-FFD21E)
 [![License](https://img.shields.io/badge/license-permission%20required-lightgrey)](LICENSE)
 
-**Camera-free fall alerts for hospital beds.** Two ESP32-S3 boards next to a bed measure how the Wi-Fi signal
-changes (channel state information, CSI). A Raspberry Pi 5 classifies every 1 s window as lying still, moving
-or falling, confirms a fall with the second board, and pushes the alert, with a Korean summary written by an on-device
-language model, to the nurses' dashboard.
+Camera-free fall alerts for hospital beds from the **Wi-Fi channel state information (CSI) of two ESP32-S3 boards**,
+with a Korean alert summary written by an **on-device language model**. This repository holds the board firmware,
+the backend, the AI worker, the nurses' dashboard, the 97 recordings made on site and the code that evaluates the
+model, built at:
 
-Built by team CSI at **AI Hack Camp 2026** (인공지능 해크 캠프 2026, organized by the National Science Museum of Korea,
-theme "AI solutions that change people's lives"): 410 teams applied in four categories, 12 reached the finals on
-16–17 May 2026 in Daejeon. Entered in the Digital Health category, Aitkoo received the **Excellence Award (최우수상)**, the award after the grand prize
-([news](https://view.asiae.co.kr/article/2026051909391598696)).
+> AI Hack Camp 2026 (인공지능 해크 캠프 2026, National Science Museum of Korea, finals 16–17 May 2026 in Daejeon),
+> Digital Health category, **Excellence Award (최우수상)**, team CSI: Taeyoun Kim, Ingeun Yoo, Jaewon Seo and Junyoung Park
+> ([news](https://view.asiae.co.kr/article/2026051909391598696)).
+
+Data: 97 recordings made on site, in [ai/data/raw](ai/data/raw) (NORMAL 16, MOVE 32, FALL 49).
+
+> **License:** not open source. Use requires permission of the rights holders — see [LICENSE](LICENSE).
+
+## Method in one paragraph
+
+Each board pings the access point every 50 ms and sends the amplitude of 64 subcarriers per reply (280-byte packet)
+to a FastAPI backend, which queues it in a Redis stream. On a Raspberry Pi 5 the AI worker turns every 1 s window of
+the main board (20 frames) into two channels, the amplitude and its frame-to-frame change, and a CNN+LSTM (TFLite
+INT8, 159 KB) classifies it as NORMAL (lying still), MOVE (moving on the bed) or FALL (leaving the bed by a fall).
+A FALL is kept only if the second board also saw movement in the last 5 s (energy standard deviation above 0.03);
+otherwise it is reported as MOVE. The check targets false alarms such as lying down on a sofa, which looked
+like a fall to one board; its effect was not measured. A risk score from 0 to 100
+turns the bed card red at 80.1, opens a pop-up, and EXAONE 3.5 2.4B (llama.cpp) writes a short Korean summary,
+at most once per bed every 2 minutes. On each alert the last 600 risk scores are compressed and encrypted.
+
+![Aitkoo service](docs/images/service-architecture.png)
+
+![Aitkoo activity model](docs/images/model-architecture.png)
+
+## What the data look like
+
+Amplitude of the 64 subcarriers in one recording of each class (frames at 20 per second):
+
+![CSI examples](evaluation/results/csi_examples.png)
+
+The service running on one machine, fed with these recordings by `tools/replay_csi.py`:
 
 | Live dashboard | Fall alert |
 |---|---|
 | ![Dashboard](docs/images/dashboard.png) | ![Alert](docs/images/alert.png) |
 
-Screens of this repository running on one machine, fed with recorded CSI by `tools/replay_csi.py` (see
-[Run without hardware](#run-without-hardware)).
-
-## How it works
-
-![Aitkoo service architecture](docs/images/service-architecture.png)
-
-![Aitkoo activity model](docs/images/model-architecture.png)
-
-- **Sensing:** each board pings the access point every 50 ms and sends the amplitude of 64 subcarriers per reply.
-- **Activity model:** 1 s windows (20 frames) of amplitude and frame-to-frame change → CNN+LSTM, 159 KB INT8,
-  3 classes: NORMAL (lying still), MOVE (moving on the bed), FALL (leaving the bed by a fall).
-- **Fall check with a second sensor:** lying down on the sofa looked like a fall to one board. A FALL is kept only
-  if NODE002 also sees movement in the last 5 s (energy standard deviation > 0.03); otherwise it is reported as MOVE.
-- **Alert:** risk score 0–100 from class and confidence; at 80.1 the bed card turns red, the pop-up opens and the
-  summary model writes what happened (at most once per bed every 2 minutes).
-- **Storage:** on each alert the last 600 risk scores of the bed are compressed (Gorilla) and encrypted (Fernet).
-
-Details: [docs/architecture.md](docs/architecture.md). Development during the camp: [docs/devlog.md](docs/devlog.md).
-
-## What the CSI looks like
-
-![CSI examples](evaluation/results/csi_examples.png)
-
-97 recordings made on site with the final sensor layout ([ai/data/raw](ai/data/raw)): NORMAL 16, MOVE 32, FALL 49.
-
-## Model performance
+## Results (held-out recordings)
 
 | | Window accuracy | NORMAL | MOVE | FALL |
 |---|---|---|---|---|
@@ -54,76 +55,92 @@ Details: [docs/architecture.md](docs/architecture.md). Development during the ca
 
 ![Confusion matrices](evaluation/results/confusion.png)
 
-Same room and sensor layout as the training data; the second-sensor fall check is not included (the recordings hold
-one board). The 97–99% validation accuracy seen during the camp came from a split that let parts of one recording
-appear in training and validation; the numbers above are the honest estimate. See [evaluation/](evaluation/).
-
-## Run
-
-```bash
-cp .env.example .env              # set FERNET_KEY (command in the file)
-docker compose up -d --build      # PostgreSQL, Redis, backend :8000, AI worker, dashboard :5173
-docker compose --profile monitoring up -d    # optional: Prometheus :9090, Grafana :3000
-```
-
-Boards: [firmware/](firmware/) (set Wi-Fi, `NODE001`/`NODE002` and the backend address, then `pio run -t upload`).
-Summary model: download instructions in [ai/](ai/); without it the worker writes template summaries.
-Then open http://localhost:5173, add a bed with node ID `NODE001`, and watch.
-
-### Run without hardware
-
-```bash
-python tools/replay_csi.py --node002 copy     # NORMAL, MOVE, FALL, NORMAL from ai/data/raw, 20 frames/s
-```
-
-Sends recorded CSI to `POST /csi/raw` exactly as the boards do. The recordings hold one board, so `--node002 copy`
-repeats it as NODE002 to exercise the fall check; without it a fall is shown as MOVE.
-
-## Tests
-
-```bash
-pip install -r backend/requirements.txt pytest fakeredis ai-edge-litert
-python -m pytest backend/tests tests
-```
-
-- `backend/tests`: encryption and compression of the risk history, WebSocket messages, error handling
-- `tests/test_packet_format.py`: the 280-byte packet is identical in firmware, backend and replay tool
-- `tests/test_ai_pipeline.py`: recorded CSI through the AI worker: a NORMAL recording stays NORMAL, a FALL is raised
-  only with the second sensor and reaches the alert level
-
-GitHub Actions also builds the dashboard and the firmware on every push.
+Same room and sensor layout as the training data; the second-board fall check is not included because the recordings
+hold one board. The 97–99% validation accuracy seen during the camp came from a split that let parts of one recording
+appear in training and validation; the numbers above are the honest estimate. See [evaluation/](evaluation/README.md).
 
 ## Repository
 
 ```
-firmware/        ESP32-S3 CSI collector (PlatformIO, Arduino)
-backend/         FastAPI: CSI ingest, beds, WebSocket alerts, encrypted history, tests
-ai/              AI worker: activity model, fall check, risk score, summary; training tool and on-site data
-frontend/        React dashboard
-monitoring/      Prometheus configuration
-tools/           replay_csi.py: run the service on recorded CSI
-evaluation/      model evaluation and figures
-docs/            architecture, development log, screenshots
+firmware/                 ESP32-S3 CSI collector (PlatformIO, Arduino); include/config.example.h for Wi-Fi and node ID
+backend/                  FastAPI: CSI ingest, beds, WebSocket alerts, encrypted risk history, tests
+ai/                       AI worker on the Raspberry Pi 5
+  src/activity_engine/    20-frame window (amplitude and change channels), TFLite inference
+  src/core/               NODE002 fall check, risk score, results to Redis
+  src/summary_engine/     EXAONE prompt and inference (template fallback without the model)
+  tools/                  data_collector.py, train.py (CNN+LSTM, TFLite INT8)
+  data/raw/               97 recordings made on site (frames × 64 amplitudes, 20 frames/s)
+  models/                 activity_cnn_int8.tflite (deployed); the summary model is downloaded separately
+frontend/                 React dashboard
+tools/replay_csi.py       runs the service on recorded CSI, exactly as the boards send it
+evaluation/               evaluate_model.py (grouped 5-fold), plot_data.py, results/
+tests/                    packet format across firmware, backend and replay; AI pipeline on recorded CSI
+monitoring/               Prometheus configuration
+docs/                     architecture.md (packet and stream formats), devlog.md, figures/ and images/
+.github/workflows/        tests.yml: backend and pipeline tests, dashboard build, firmware build, on every push
 ```
 
-## Team
+## Reproduce
 
-Team CSI: Taeyoun Kim, Ingeun Yoo, Jaewon Seo and Junyoung Park. Hardware, model, backend, dashboard and on-site deployment were built by the team together.
+```bash
+pip install -r backend/requirements.txt pytest fakeredis ai-edge-litert
+python -m pytest backend/tests tests                 # backend, packet format, AI pipeline on recorded CSI
 
-## License
+pip install tensorflow scikit-learn matplotlib
+python evaluation/evaluate_model.py                  # grouped 5-fold retraining: about 20 min on 2 CPU cores
+python evaluation/plot_data.py                       # CSI examples figure
+```
 
-Not open source. Use requires permission of the rights holders (the team members); see [LICENSE](LICENSE).
-Contact: Taeyoun Kim, composedly13@hs.ac.kr.
+The evaluation retrains the model five times with `StratifiedGroupKFold` over recordings (20 epochs, balanced class
+weights, seed 0) and writes `evaluation/results/metrics.json` and `confusion.png`.
+
+## Use the trained model
+
+Run from `ai/` (the model path is `models/activity_cnn_int8.tflite`):
+
+```python
+import sys, numpy as np
+sys.path.insert(0, "src")
+from activity_engine.preprocessing import Preprocessor
+from activity_engine.model_engine import ActivityEngine
+
+x = np.load("data/raw/FALL_1778949316_45samples.npy")         # frames × 64 amplitudes
+pre, eng = Preprocessor(), ActivityEngine()
+labels = [eng.predict(w)[0] for w in (pre.push(f) for f in x) if w is not None]
+#   26 windows, all FALL;  NORMAL_1778948816_284samples.npy: 265 windows, all NORMAL
+```
+
+## Run the service
+
+```bash
+cp .env.example .env                               # set FERNET_KEY (command in the file)
+docker compose up -d --build                       # PostgreSQL, Redis, backend :8000, AI worker, dashboard :5173
+python tools/replay_csi.py --node002 copy          # without boards: NORMAL, MOVE, FALL, NORMAL from ai/data/raw
+```
+
+Open http://localhost:5173, add a bed with node ID `NODE001`, and watch. The recordings hold one board, so
+`--node002 copy` repeats it as NODE002 to exercise the fall check. Optional monitoring:
+`docker compose --profile monitoring up -d` (Prometheus :9090, Grafana :3000).
+
+## Hardware
+
+- Two ESP32-S3 boards next to the bed (NODE001 main sensor, NODE002 fall check), a 2.4 GHz access point and a
+  Raspberry Pi 5 running Redis and the AI worker. Firmware: [firmware/](firmware/).
+- Development during the camp, including the sensor move that the 97 recordings follow: [docs/devlog.md](docs/devlog.md).
+
+## Citation
+
+See [CITATION.cff](CITATION.cff).
+
+## License and contact
+
+Copyright (c) 2026 Taeyoun Kim, Ingeun Yoo, Jaewon Seo and Junyoung Park. All rights reserved.
+Permission requests: Taeyoun Kim (representative of the rights holders), composedly13@hs.ac.kr. See [LICENSE](LICENSE).
 
 ## 한국어 요약
 
-카메라 없이 와이파이 신호(CSI)로 병상의 낙상을 감지해 간호사 대시보드로 알리는 서비스입니다. 침대 옆 ESP32-S3
-보드 2대가 신호 변화를 보내면, 라즈베리파이 5가 1초 구간마다 정지, 움직임, 낙상을 분류합니다. 두 번째 보드로 낙상을
-교차 확인하고, 위험도가 80.1을 넘으면 경고창과 함께 온디바이스 언어 모델(EXAONE 3.5 2.4B)이 쓴 상황 요약을
-띄웁니다. 국립중앙과학관이 주최한 '인공지능 해크 캠프 2026'(AI Hack Camp 2026, 410팀 신청, 본선 12팀, 2026년 5월 16~17일
-대전) 디지털 헬스 분야에서 CSI팀(김태연, 유인근, 서재원, 박준영)이 만들었고 최우수상을 받았습니다.
-
-- 실행: `docker compose up -d --build` 후 http://localhost:5173. 장비가 없으면 `python tools/replay_csi.py --node002 copy`로 현장 녹화를 재생합니다.
-- 모델 성능: 학습에 쓰지 않은 녹화로 다시 평가하면 1초 구간 정확도 87.0%, 녹화 단위 90.7%(97건 중 88건)입니다.
-  대회 중 기록한 97~99%는 같은 녹화의 일부가 학습과 검증에 함께 들어간 분할의 결과였습니다.
-- 공개 라이선스가 아니며, 사용하려면 팀의 허가가 필요합니다(대표 김태연, composedly13@hs.ac.kr).
+ESP32-S3 보드 2대의 와이파이 채널 상태 정보(CSI)로 병상의 낙상을 감지하고, 온디바이스 언어 모델이 쓴 한국어 요약과 함께 간호사 대시보드로 알리는 서비스의 코드입니다.
+보드 펌웨어, 백엔드, AI 워커, 대시보드, 현장 녹화 97건과 모델 평가 코드가 들어 있으며, '인공지능 해크 캠프 2026'(국립중앙과학관 주최) 디지털 헬스 분야에서 CSI팀(김태연, 유인근, 서재원, 박준영)이 만들어 최우수상을 받았습니다.
+학습에 쓰지 않은 녹화로 다시 평가하면 1초 구간 정확도는 87.0%, 녹화 단위는 90.7%(97건 중 88건)이며, 대회 중 기록한 97~99%는 같은 녹화의 일부가 학습과 검증에 함께 들어간 분할의 결과였습니다.
+`docker compose up -d --build` 뒤 `python tools/replay_csi.py --node002 copy`로 장비 없이 현장 녹화를 재생해 볼 수 있고, `evaluation/evaluate_model.py`로 평가를 다시 할 수 있습니다.
+공개 라이선스가 아니며, 사용하려면 권리자의 허가가 필요합니다(대표 김태연, composedly13@hs.ac.kr).
