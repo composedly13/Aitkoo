@@ -11,7 +11,7 @@ the backend, the AI worker, the nurses' dashboard, the 97 recordings made on sit
 model, built at:
 
 > AI Hack Camp 2026 (인공지능 해크 캠프 2026, National Science Museum of Korea, finals 16–17 May 2026 in Daejeon),
-> Digital Health category, **Excellence Award (최우수상)**, team CSI: Taeyoun Kim, Ingeun Yoo, Jaewon Seo and Junyoung Park
+> Digital Health category, **Top Excellence Award (최우수상)**, team CSI: Taeyoun Kim, Ingeun Yoo, Jaewon Seo and Junyoung Park
 > ([news](https://view.asiae.co.kr/article/2026051909391598696)).
 
 Data: 97 recordings made on site, in [ai/data/raw](ai/data/raw) (NORMAL 16, MOVE 32, FALL 49).
